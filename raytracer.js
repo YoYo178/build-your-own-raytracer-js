@@ -9,16 +9,68 @@ const x4 = new Vec3(-1, -0.75, 0);
 const CAMERA = new Vec3(0, 0, -1);
 
 const SPHERES = [
-  new Sphere(new Vec3(0.6, 0.6, 1), 0.5, new Color(255, 0, 0)),
-  new Sphere(new Vec3(-0.6, -0.6, 1), 0.5, new Color(0, 255, 0)),
-  new Sphere(new Vec3(0.6, -0.6, 1), 0.5, new Color(0, 0, 255)),
+
+  new Sphere(
+    new Vec3(0.6, 0.6, 1),
+    0.5,
+    new Color(255, 0, 0),
+    new Material(
+      new RGBComponent(50, 50, 50),  // ambient constant
+      new RGBComponent(200, 0, 0),   // diffuse constant
+      new RGBComponent(255, 255, 255), // specular constant
+      50                             // shininess
+    )
+  ),
+
+  new Sphere(
+    new Vec3(-0.6, -0.6, 1),
+    0.5,
+    new Color(0, 255, 0),
+    new Material(
+      new RGBComponent(50, 50, 50),  // ambient constant
+      new RGBComponent(0, 200, 0),   // diffuse constant
+      new RGBComponent(255, 255, 255), // specular constant
+      50                             // shininess
+    )
+  ),
+
+  new Sphere(
+    new Vec3(0.6, -0.6, 1),
+    0.5,
+    new Color(0, 0, 255),
+    new Material(
+      new RGBComponent(50, 50, 50),  // ambient constant
+      new RGBComponent(0, 0, 200),   // diffuse constant
+      new RGBComponent(255, 255, 255), // specular constant
+      50                             // shininess
+    )
+  ),
+
 ]
+
+const LIGHTS = [
+  new Light(
+    new Vec3(-5, -4, -1),
+    new RGBComponent(255, 255, 255), // diffuse intensity
+    new RGBComponent(255, 255, 255)  // specular intensity
+  ),
+  new Light(
+    new Vec3(10, 5, -1),
+    new RGBComponent(255, 255, 255), // diffuse intensity
+    new RGBComponent(255, 255, 255)  // specular intensity
+  ),
+]
+
+const AMBIENT_LIGHT_INTENSITY = new RGBComponent(30, 30, 30);
 
 const image = new Image(WIDTH, HEIGHT);
 document.image = image;
 
 for (let y = 0; y < HEIGHT; y++) {
   for (let x = 0; x < WIDTH; x++) {
+
+    let closestT = Infinity;
+    let hitObject = null;
 
     // first we calculate the alpha and beta values, which is basically a value between
     // 0 and 1 that tells us how far we are across the screen in each axis
@@ -46,7 +98,7 @@ for (let y = 0; y < HEIGHT; y++) {
     // now we build a ray, which is basically a container with an origin and a direction
     const ray = new Ray(
       point, // the origin
-      point.sub(CAMERA) // the direction, here it's TOWARDS the camera
+      point.sub(CAMERA).normalize() // the direction, here it's TOWARDS the camera
     )
 
     let RED = 0, GREEN = 0, BLUE = 0;
@@ -82,12 +134,79 @@ for (let y = 0; y < HEIGHT; y++) {
       if (t < 0)
         continue;
 
+      // apparently tracking the closest t value is important for rendering
+      // don't know why
+      if (t < closestT) {
+        closestT = t;
+        hitObject = sphere;
+      }
+
       // now here are two possibilities:
       // 1. the ray did not intersect with any sphere, in which case we paint this pixel black
       // 2. the ray DID intersect with a sphere, in which case we paint this pixel the color of the sphere
-      RED = sphere.color.r;
-      GREEN = sphere.color.g;
-      BLUE = sphere.color.b;
+
+      // we comment this out for project 3, as we need to calculate lighting now
+      // RED = sphere.color.r;
+      // GREEN = sphere.color.g;
+      // BLUE = sphere.color.b;
+    }
+
+    // now if any of our rays did intersect with a sphere, we need to calculate lighting
+    // for the closest intersected sphere only???
+    // don't know why
+    if (hitObject) {
+      // we calculate the intersection point and the surface normal at that point
+      const intersection_point = ray.origin.add(ray.direction.scale(closestT));
+      const surface_normal = intersection_point.sub(hitObject.center).normalize();
+
+      // this is the ambient term, not really sure what it means or how it contributes
+      const ambient_term = new Color(
+        hitObject.material.ambient_constant.r * AMBIENT_LIGHT_INTENSITY.r,
+        hitObject.material.ambient_constant.g * AMBIENT_LIGHT_INTENSITY.g,
+        hitObject.material.ambient_constant.b * AMBIENT_LIGHT_INTENSITY.b
+      )
+
+      RED += ambient_term.r;
+      GREEN += ambient_term.g;
+      BLUE += ambient_term.b;
+
+      // now we iterate over our lights to calculate their contribution
+      for (const light of LIGHTS) {
+        // we calculate the light vector, which is basically a vector that points from the intersection point to the light source
+        const light_vector = light.location.sub(intersection_point).normalize();
+
+        const normal_dot_light = surface_normal.dot(light_vector);
+
+        // apparently if this happens then that means the light is not illuminating what the camera sees
+        if (normal_dot_light <= 0)
+          continue;
+
+        // now we calculate the diffuse term, again not sure what it means
+        const diffuse_term = new Color(
+          hitObject.material.diffuse_constant.r * light.diffuse_intensity.r * normal_dot_light,
+          hitObject.material.diffuse_constant.g * light.diffuse_intensity.g * normal_dot_light,
+          hitObject.material.diffuse_constant.b * light.diffuse_intensity.b * normal_dot_light
+        )
+
+        // now we calculate the specular term, once again, not sure what it means
+        // first the reflectance vector and the view vector
+        const reflectance_vector = surface_normal.scale(2 * normal_dot_light)
+          .sub(light_vector)
+          .normalize();
+        const view_vector = CAMERA.sub(intersection_point).normalize();
+
+        const specAngle = Math.max(view_vector.dot(reflectance_vector), 0);
+
+        const specular_component = new Color(
+          hitObject.material.specular_constant.r * light.specular_intensity.r * Math.pow(specAngle, hitObject.material.shininess),
+          hitObject.material.specular_constant.g * light.specular_intensity.g * Math.pow(specAngle, hitObject.material.shininess),
+          hitObject.material.specular_constant.b * light.specular_intensity.b * Math.pow(specAngle, hitObject.material.shininess)
+        )
+
+        RED += diffuse_term.r + specular_component.r;
+        GREEN += diffuse_term.g + specular_component.g;
+        BLUE += diffuse_term.b + specular_component.b;
+      }
     }
 
 
@@ -105,10 +224,14 @@ for (let y = 0; y < HEIGHT; y++) {
     // debug
     //console.log(`Ray: Origin(${ray.origin.x}, ${ray.origin.y}, ${ray.origin.z}) Direction(${ray.direction.x}, ${ray.direction.y}, ${ray.direction.z})`)
 
+    RED = Math.min(1, RED);
+    GREEN = Math.min(1, GREEN);
+    BLUE = Math.min(1, BLUE);
+
     image.putPixel(x, y, {
-      r: RED,
-      g: GREEN,
-      b: BLUE
+      r: RED * 255,
+      g: GREEN * 255,
+      b: BLUE * 255,
     });
   }
 }
