@@ -28,4 +28,26 @@ class Vec3 {
             this.z * s
         );
     }
+
+    divide(s) {
+        return new Vec3(
+            this.x / s,
+            this.y / s,
+            this.z / s
+        );
+    }
+
+    length() {
+        return Math.sqrt(
+            this.x ** 2 + this.y ** 2 + this.z ** 2
+        )
+    }
+
+    normalize() {
+        return this.divide(this.length());
+    }
+
+    dot(v) {
+        return (this.x * v.x) + (this.y * v.y) + (this.z * v.z);
+    }
 }

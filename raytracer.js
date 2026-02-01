@@ -8,6 +8,12 @@ const x4 = new Vec3(-1, -0.75, 0);
 
 const CAMERA = new Vec3(0, 0, -1);
 
+const SPHERES = [
+  new Sphere(new Vec3(0.6, 0.6, 1), 0.5, new Color(255, 0, 0)),
+  new Sphere(new Vec3(-0.6, -0.6, 1), 0.5, new Color(0, 255, 0)),
+  new Sphere(new Vec3(0.6, -0.6, 1), 0.5, new Color(0, 0, 255)),
+]
+
 const image = new Image(WIDTH, HEIGHT);
 document.image = image;
 
@@ -43,22 +49,66 @@ for (let y = 0; y < HEIGHT; y++) {
       point.sub(CAMERA) // the direction, here it's TOWARDS the camera
     )
 
+    let RED = 0, GREEN = 0, BLUE = 0;
+
+    // now we need to check if the ray we constructed above intersects with any of our spheres
+    for (const sphere of SPHERES) {
+      const c_dash = ray.origin.sub(sphere.center);
+
+      const a = ray.direction.length() ** 2;
+      const b = 2 * c_dash.dot(ray.direction);
+      const c = c_dash.length() ** 2 - sphere.radius ** 2;
+
+      const discriminant = b ** 2 - 4 * a * c;
+
+      // apparently if this is a negative number, then the ray did NOT in fact intersect with our sphere
+      // tutorial explanation:
+      // "The discriminant is negative. In that case, t cannot be a real number, so the ray does not intersect with the sphere"
+      if (discriminant < 0)
+        continue;
+
+      // even if we reach here, the ray still may or may not have intersected with the sphere
+      // to find that out, we will calculate the two possible intersection distances (t1 and t2)
+      const t1 = (-b + Math.sqrt(discriminant)) / (2 * a);
+      const t2 = (-b - Math.sqrt(discriminant)) / (2 * a);
+
+      // here, we must pick the smallest positive t value
+      // if both of the t values are negative, that means the intersection point is behind the camera,
+      // but we only care about points in front of the camera so in case of negative t values,
+      // we can just say the ray did not intersect with the sphere
+      const t = Math.min(t1, t2);
+
+      // both t1 and t2 are negative, intersection is behind the camera
+      if (t < 0)
+        continue;
+
+      // now here are two possibilities:
+      // 1. the ray did not intersect with any sphere, in which case we paint this pixel black
+      // 2. the ray DID intersect with a sphere, in which case we paint this pixel the color of the sphere
+      RED = sphere.color.r;
+      GREEN = sphere.color.g;
+      BLUE = sphere.color.b;
+    }
+
+
+    // we comment the below part for project 2, as we only need color where a ray intersects a sphere, black otherwise
+
     // here, as per our defined image plane corners (x1, x2, x3, x4),
     // the x axis is in a range of [1, -1] (left to right)
     // while the y axis is in a range of [0.75, -0.75] (top to bottom)
     // and we need to use these values to build a gradient
     // but to do that we need to convert them into a [0, 255] range first
-    const r = (point.x + 1) / 2 * 255;
-    const g = (point.y + 0.75) / 1.5 * 255;
-    const b = 128; // since we're not working with z yet, our coords won't work, so we just throw in a little splash of blue
+    //r = (point.x + 1) / 2 * 255;
+    //g = (point.y + 0.75) / 1.5 * 255;
+    //b = 128; // since we're not working with z yet, our coords won't work, so we just throw in a little splash of blue
 
     // debug
     //console.log(`Ray: Origin(${ray.origin.x}, ${ray.origin.y}, ${ray.origin.z}) Direction(${ray.direction.x}, ${ray.direction.y}, ${ray.direction.z})`)
 
     image.putPixel(x, y, {
-      r,
-      g,
-      b
+      r: RED,
+      g: GREEN,
+      b: BLUE
     });
   }
 }
