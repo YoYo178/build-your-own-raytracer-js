@@ -1,13 +1,14 @@
 class Image {
-  constructor(w, h) {
+  constructor(w, h, canvas = null) {
     this.w = w;
     this.h = h;
 
-    this.canvas = this._createCanvas();
+    this.canvas = this._createCanvas(canvas);
+    this.hasExistingCanvas = !!canvas;
   }
 
-  _createCanvas() {
-    const canvas = document.createElement('canvas');
+  _createCanvas(existingCanvas) {
+    const canvas = existingCanvas || document.createElement('canvas');
     canvas.setAttribute('width', this.w);
     canvas.setAttribute('height', this.h);
 
@@ -41,6 +42,8 @@ class Image {
         0
       );
 
-    elem.appendChild(this.canvas.canvas);
+    if (!this.hasExistingCanvas) {
+      elem.appendChild(this.canvas.canvas);
+    }
   }
 }

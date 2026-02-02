@@ -1,10 +1,10 @@
-const WIDTH = 256;
-const HEIGHT = 192;
+const WIDTH = 1280;
+const HEIGHT = 720;
 
-const x1 = new Vec3(1, 0.75, 0);
-const x2 = new Vec3(-1, 0.75, 0);
-const x3 = new Vec3(1, -0.75, 0);
-const x4 = new Vec3(-1, -0.75, 0);
+const x1 = new Vec3(1, 0.5625, 0);
+const x2 = new Vec3(-1, 0.5625, 0);
+const x3 = new Vec3(1, -0.5625, 0);
+const x4 = new Vec3(-1, -0.5625, 0);
 
 const CAMERA = new Vec3(0, 0, -1);
 
@@ -12,7 +12,7 @@ const SPHERES = [
 
   new Sphere(
     new Vec3(0.6, 0.6, 1),
-    0.5,
+    0.23125,
     new Color(255, 0, 0),
     new Material(
       new RGBComponent(50, 50, 50),  // ambient constant
@@ -24,7 +24,7 @@ const SPHERES = [
 
   new Sphere(
     new Vec3(-0.6, -0.6, 1),
-    0.5,
+    0.23125,
     new Color(0, 255, 0),
     new Material(
       new RGBComponent(50, 50, 50),  // ambient constant
@@ -36,11 +36,23 @@ const SPHERES = [
 
   new Sphere(
     new Vec3(0.6, -0.6, 1),
-    0.5,
+    0.23125,
     new Color(0, 0, 255),
     new Material(
       new RGBComponent(50, 50, 50),  // ambient constant
       new RGBComponent(0, 0, 200),   // diffuse constant
+      new RGBComponent(255, 255, 255), // specular constant
+      50                             // shininess
+    )
+  ),
+
+  new Sphere(
+    new Vec3(-0.6, 0.6, 1),
+    0.23125,
+    new Color(255, 255, 0),
+    new Material(
+      new RGBComponent(50, 50, 50),  // ambient constant
+      new RGBComponent(200, 200, 0),   // diffuse constant
       new RGBComponent(255, 255, 255), // specular constant
       50                             // shininess
     )
@@ -63,7 +75,7 @@ const LIGHTS = [
 
 const AMBIENT_LIGHT_INTENSITY = new RGBComponent(30, 30, 30);
 
-const image = new Image(WIDTH, HEIGHT);
+const image = new Image(WIDTH, HEIGHT, document.getElementById('raytracer'));
 document.image = image;
 
 for (let y = 0; y < HEIGHT; y++) {
@@ -101,6 +113,8 @@ for (let y = 0; y < HEIGHT; y++) {
       point.sub(CAMERA).normalize() // the direction, here it's TOWARDS the camera
     )
 
+    // our initial color values are black
+    // these will dynamically be calculated and the pixel will be painted accordingly
     let RED = 0, GREEN = 0, BLUE = 0;
 
     // now we need to check if the ray we constructed above intersects with any of our spheres
@@ -166,6 +180,8 @@ for (let y = 0; y < HEIGHT; y++) {
         hitObject.material.ambient_constant.b * AMBIENT_LIGHT_INTENSITY.b
       )
 
+      // here we need to add the ambient term ONCE to the final color,
+      // the rest (diffusion term and specular term) are calculated per light source
       RED += ambient_term.r;
       GREEN += ambient_term.g;
       BLUE += ambient_term.b;
@@ -190,9 +206,7 @@ for (let y = 0; y < HEIGHT; y++) {
 
         // now we calculate the specular term, once again, not sure what it means
         // first the reflectance vector and the view vector
-        const reflectance_vector = surface_normal.scale(2 * normal_dot_light)
-          .sub(light_vector)
-          .normalize();
+        const reflectance_vector = surface_normal.scale(2 * normal_dot_light).sub(light_vector).normalize();
         const view_vector = CAMERA.sub(intersection_point).normalize();
 
         const specAngle = Math.max(view_vector.dot(reflectance_vector), 0);
@@ -203,6 +217,7 @@ for (let y = 0; y < HEIGHT; y++) {
           hitObject.material.specular_constant.b * light.specular_intensity.b * Math.pow(specAngle, hitObject.material.shininess)
         )
 
+        // here we add the diffuse and specular components to the final color
         RED += diffuse_term.r + specular_component.r;
         GREEN += diffuse_term.g + specular_component.g;
         BLUE += diffuse_term.b + specular_component.b;
@@ -224,10 +239,12 @@ for (let y = 0; y < HEIGHT; y++) {
     // debug
     //console.log(`Ray: Origin(${ray.origin.x}, ${ray.origin.y}, ${ray.origin.z}) Direction(${ray.direction.x}, ${ray.direction.y}, ${ray.direction.z})`)
 
+    // clamp color values
     RED = Math.min(1, RED);
     GREEN = Math.min(1, GREEN);
     BLUE = Math.min(1, BLUE);
 
+    // convert to [0, 255] range and put the pixel in the image
     image.putPixel(x, y, {
       r: RED * 255,
       g: GREEN * 255,
