@@ -74,6 +74,7 @@ const LIGHTS = [
 ]
 
 const AMBIENT_LIGHT_INTENSITY = new RGBComponent(30, 30, 30);
+const EPSILON = 0.0001;
 
 const image = new Image(WIDTH, HEIGHT, document.getElementById('raytracer'));
 document.image = image;
@@ -216,6 +217,45 @@ for (let y = 0; y < HEIGHT; y++) {
           hitObject.material.specular_constant.g * light.specular_intensity.g * Math.pow(specAngle, hitObject.material.shininess),
           hitObject.material.specular_constant.b * light.specular_intensity.b * Math.pow(specAngle, hitObject.material.shininess)
         )
+
+        // my brain stopped collaborating from this point on (project 4, project 3 in fact, kind of) but yeah
+        // this is for shadows
+        let inShadow = false;
+
+        const shadow_origin = intersection_point.add(surface_normal.scale(EPSILON));
+        const light_direction = light.location.sub(shadow_origin);
+        const light_distance = light_direction.length();
+        const shadow_ray = new Ray(
+          shadow_origin,
+          light_direction.normalize()
+        );
+
+        for (const sphere of SPHERES) {
+          if (sphere === hitObject)
+            continue;
+
+          const c_dash = shadow_ray.origin.sub(sphere.center);
+
+          const a = shadow_ray.direction.dot(shadow_ray.direction);
+          const b = 2 * c_dash.dot(shadow_ray.direction);
+          const c = c_dash.dot(c_dash) - sphere.radius ** 2;
+
+          const discriminant = b ** 2 - 4 * a * c;
+
+          if (discriminant < 0)
+            continue;
+
+          const t1 = (-b + Math.sqrt(discriminant)) / (2 * a);
+          const t2 = (-b - Math.sqrt(discriminant)) / (2 * a);
+
+          if ((t1 > 0 && t1 < light_distance) || (t2 > 0 && t2 < light_distance)) {
+            inShadow = true;
+            break;
+          }
+        }
+
+        if (inShadow)
+          continue;
 
         // here we add the diffuse and specular components to the final color
         RED += diffuse_term.r + specular_component.r;
