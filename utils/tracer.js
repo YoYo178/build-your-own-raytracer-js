@@ -163,9 +163,25 @@ function traceRay(ray, depth = 0) {
     const hit = findClosestIntersection(ray, SPHERES);
     if (!hit)
         return new Color(0, 0, 0);
+
     let color = computeLighting(hit);
 
-    // TODO: reflection
+    const objectReflectivity = hit.object.material.reflectivity;
+    if(objectReflectivity.r > 0 || objectReflectivity.g > 0 || objectReflectivity.b > 0) {
+        const reversedRay = ray.direction.scale(-1).normalize();
+        const reflectance_vector = hit.normal.scale(2 * hit.normal.dot(reversedRay)).sub(reversedRay).normalize();
+
+        const reflected_ray = new Ray(
+            hit.point.add(hit.normal.scale(EPSILON)), // avoid self-hit
+            reflectance_vector
+        )
+
+        const reflection_color = traceRay(reflected_ray, depth + 1);
+
+        color.r += reflection_color.r * objectReflectivity.r;
+        color.g += reflection_color.g * objectReflectivity.g;
+        color.b += reflection_color.b * objectReflectivity.b;
+    }
 
     return color;
 }

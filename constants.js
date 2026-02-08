@@ -18,7 +18,8 @@ const SPHERES = [
             new RGBComponent(50, 50, 50),  // ambient constant
             new RGBComponent(200, 0, 0),   // diffuse constant
             new RGBComponent(255, 255, 255), // specular constant
-            50                             // shininess
+            50,                             // shininess,
+            new RGBComponent(255, 255, 255) // reflectivity
         )
     ),
 
@@ -30,7 +31,8 @@ const SPHERES = [
             new RGBComponent(50, 50, 50),  // ambient constant
             new RGBComponent(0, 200, 0),   // diffuse constant
             new RGBComponent(255, 255, 255), // specular constant
-            50                             // shininess
+            50,                             // shininess,
+            new RGBComponent(255, 255, 255) // reflectivity
         )
     ),
 
@@ -42,7 +44,8 @@ const SPHERES = [
             new RGBComponent(50, 50, 50),  // ambient constant
             new RGBComponent(0, 0, 200),   // diffuse constant
             new RGBComponent(255, 255, 255), // specular constant
-            50                             // shininess
+            50,                             // shininess,
+            new RGBComponent(255, 255, 255) // reflectivity
         )
     ),
 
@@ -54,7 +57,8 @@ const SPHERES = [
             new RGBComponent(50, 50, 50),  // ambient constant
             new RGBComponent(200, 200, 0),   // diffuse constant
             new RGBComponent(255, 255, 255), // specular constant
-            50                             // shininess
+            50,                             // shininess,
+            new RGBComponent(255, 255, 255) // reflectivity
         )
     ),
 
