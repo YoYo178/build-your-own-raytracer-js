@@ -74,22 +74,124 @@ document.image = image;
 //   }
 // }
 
-for (let y = 0; y < HEIGHT; y++) {
-  for (let x = 0; x < WIDTH; x++) {
-    const ray = generateRayForPixel(x, y);
-    const color = traceRay(ray);
+function renderScene() {
 
-    const r = Math.min(1, Math.max(0, color.r));
-    const g = Math.min(1, Math.max(0, color.g));
-    const b = Math.min(1, Math.max(0, color.b));
+  for (let y = 0; y < HEIGHT; y++) {
+    for (let x = 0; x < WIDTH; x++) {
+      const ray = generateRayForPixel(x, y);
+      const color = traceRay(ray);
 
-    image.putPixel(x, y, {
-      r: r * 255,
-      g: g * 255,
-      b: b * 255,
-    });
+      const r = Math.min(1, Math.max(0, color.r));
+      const g = Math.min(1, Math.max(0, color.g));
+      const b = Math.min(1, Math.max(0, color.b));
+
+      image.putPixel(x, y, {
+        r: r * 255,
+        g: g * 255,
+        b: b * 255,
+      });
+    }
   }
+
+
+  image.renderInto(document.querySelector('body'));
 }
 
+let isInForward = false;
+let isInBackward = false;
+let isInLeft = false;
+let isInRight = false;
 
-image.renderInto(document.querySelector('body'));
+let isInJump = false;
+let canJump = true;
+let appliedImpulse = false;
+
+const step = 0.25;
+
+const FIXED_DT = 1 / 60;
+let accumulator = 0;
+let lastTime = performance.now();
+
+let verticalVelocity = 0;
+const JUMP_SPEED = 10;   // initial impulse
+const GRAVITY = (JUMP_SPEED * -1) * 8;      // units / s²
+const GROUND_Y = 0;
+
+function frame(time) {
+  let dt = (time - lastTime) / 1000;
+  lastTime = time;
+
+  // clamp dt so smoothing doesn't explode
+  dt = Math.min(dt, 1 / 60);
+
+  accumulator += dt;
+
+  if (isInForward) CAMERA_TARGET.z += step;
+  if (isInBackward) CAMERA_TARGET.z -= step;
+  if (isInLeft) CAMERA_TARGET.x += step;
+  if (isInRight) CAMERA_TARGET.x -= step;
+  if (isInJump) {
+    if (!appliedImpulse) {
+      verticalVelocity = JUMP_SPEED;
+      canJump = false;
+      appliedImpulse = true;
+    }
+  }
+
+  console.log('isJumping', isInJump, canJump, 'verticalVelocity', verticalVelocity);
+
+  // simulate camera at 60 Hz
+  while (accumulator >= FIXED_DT) {
+    updateCamera(FIXED_DT);
+    accumulator -= FIXED_DT;
+
+    // gravity
+    verticalVelocity += GRAVITY * FIXED_DT;
+
+    // integrate position
+    CAMERA.y += verticalVelocity * FIXED_DT;
+
+    // ground collision
+    if (CAMERA.y <= GROUND_Y) {
+      CAMERA.y = GROUND_Y;
+      verticalVelocity = 0;
+      canJump = true;
+      appliedImpulse = false;
+    }
+  }
+
+  // expensive ray tracing render
+  renderScene();
+
+  requestAnimationFrame(frame);
+}
+
+requestAnimationFrame(frame);
+
+// bonus: keyboard interactivity
+document.addEventListener('keydown', (event) => {
+  switch (event.key) {
+    case 'w': isInForward = true; break;
+    case 's': isInBackward = true; break;
+    case 'a': isInLeft = true; break;
+    case 'd': isInRight = true; break;
+    case ' ':
+      if (!canJump) return;
+
+      isInJump = true;
+      break;
+  }
+
+  console.log('keydown', event.key);
+});
+
+// bonus: keyboard interactivity
+document.addEventListener('keyup', (event) => {
+  switch (event.key) {
+    case 'w': isInForward = false; break;
+    case 's': isInBackward = false; break;
+    case 'a': isInLeft = false; break;
+    case 'd': isInRight = false; break;
+    case ' ': isInJump = false; break;
+  }
+});

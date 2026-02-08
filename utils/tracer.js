@@ -5,6 +5,9 @@ function generateRayForPixel(x, y) {
     const alpha = x / (WIDTH - 1);
     const beta = y / (HEIGHT - 1);
 
+    // bonus: keyboard interactivity
+    const { x1, x2, x3, x4 } = getImagePlaneCorners();
+
     // then we calculate the top and bottom points by interpolating
     // between the left and right points using alpha
     // finally we interpolate between the top and bottom points using beta
@@ -24,7 +27,7 @@ function generateRayForPixel(x, y) {
 
     // now we build a ray, which is basically a container with an origin and a direction
     return new Ray(
-        point, // the origin
+        CAMERA, // the origin
         point.sub(CAMERA).normalize() // the direction, here it's TOWARDS the camera
     )
 }

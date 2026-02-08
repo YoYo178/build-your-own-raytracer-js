@@ -1,12 +1,17 @@
-const WIDTH = 1280;
-const HEIGHT = 720;
+const WIDTH = 640;
+const HEIGHT = 360;
 
-const x1 = new Vec3(1, 0.5625, 0);
-const x2 = new Vec3(-1, 0.5625, 0);
-const x3 = new Vec3(1, -0.5625, 0);
-const x4 = new Vec3(-1, -0.5625, 0);
+// const x1 = new Vec3(1, 0.5625, 0);
+// const x2 = new Vec3(-1, 0.5625, 0);
+// const x3 = new Vec3(1, -0.5625, 0);
+// const x4 = new Vec3(-1, -0.5625, 0);
 
+// WARNING: THIS WILL NO LONGER BE A CONSTANT IF KEYBOARD INTERACTIVITY IS PRESENT
 const CAMERA = new Vec3(0, 0, -1);
+
+// bonus: keyboard interactivity
+const CAMERA_TARGET = new Vec3(0, 0, -1);
+const FOCAL_LENGTH = 1.0;
 
 const SPHERES = [
 
@@ -79,3 +84,18 @@ const LIGHTS = [
 
 const AMBIENT_LIGHT_INTENSITY = new RGBComponent(30, 30, 30);
 const EPSILON = 0.0001;
+
+function getImagePlaneCorners() {
+  const aspect = WIDTH / HEIGHT;
+  const halfHeight = 0.5625;
+  const halfWidth = halfHeight * aspect;
+
+  const center = CAMERA.add(new Vec3(0, 0, FOCAL_LENGTH));
+
+  return {
+    x1: center.add(new Vec3( halfWidth,  halfHeight, 0)),
+    x2: center.add(new Vec3(-halfWidth,  halfHeight, 0)),
+    x3: center.add(new Vec3( halfWidth, -halfHeight, 0)),
+    x4: center.add(new Vec3(-halfWidth, -halfHeight, 0)),
+  };
+}
