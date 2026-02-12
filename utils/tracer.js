@@ -170,7 +170,7 @@ function traceRay(ray, depth = 0) {
     let color = computeLighting(hit);
 
     const objectReflectivity = hit.object.material.reflectivity;
-    if(objectReflectivity.r > 0 || objectReflectivity.g > 0 || objectReflectivity.b > 0) {
+    if (objectReflectivity.r > 0 || objectReflectivity.g > 0 || objectReflectivity.b > 0) {
         const reversedRay = ray.direction.scale(-1).normalize();
         const reflectance_vector = hit.normal.scale(2 * hit.normal.dot(reversedRay)).sub(reversedRay).normalize();
 

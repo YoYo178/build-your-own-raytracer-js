@@ -1,4 +1,6 @@
-const image = new Image(WIDTH, HEIGHT, document.getElementById('raytracer'));
+const canvas = document.getElementById('raytracer');
+
+const image = new Image(WIDTH, HEIGHT, canvas);
 document.image = image;
 
 // archived
@@ -113,8 +115,8 @@ let accumulator = 0;
 let lastTime = performance.now();
 
 let verticalVelocity = 0;
-const JUMP_SPEED = 10;   // initial impulse
-const GRAVITY = (JUMP_SPEED * -1) * 8;      // units / s²
+const JUMP_SPEED = 20;   // initial impulse
+const GRAVITY = (JUMP_SPEED * -1) * 4;      // units / s²
 const GROUND_Y = 0;
 
 function frame(time) {
@@ -126,10 +128,25 @@ function frame(time) {
 
   accumulator += dt;
 
-  if (isInForward) CAMERA_TARGET.z += step;
-  if (isInBackward) CAMERA_TARGET.z -= step;
-  if (isInLeft) CAMERA_TARGET.x += step;
-  if (isInRight) CAMERA_TARGET.x -= step;
+  const { forward, right } = getCameraBasis();
+
+  const moveSpeed = step;
+
+  const flatForward = new Vec3(forward.x, 0, forward.z).normalize();
+  const flatRight = new Vec3(right.x, 0, right.z).normalize();
+
+  if (isInForward)
+    CAMERA_TARGET = CAMERA_TARGET.add(flatForward.scale(moveSpeed));
+
+  if (isInBackward)
+    CAMERA_TARGET = CAMERA_TARGET.sub(flatForward.scale(moveSpeed));
+
+  if (isInRight)
+    CAMERA_TARGET = CAMERA_TARGET.add(flatRight.scale(moveSpeed));
+
+  if (isInLeft)
+    CAMERA_TARGET = CAMERA_TARGET.sub(flatRight.scale(moveSpeed));
+
   if (isInJump) {
     if (!appliedImpulse) {
       verticalVelocity = JUMP_SPEED;
@@ -137,8 +154,6 @@ function frame(time) {
       appliedImpulse = true;
     }
   }
-
-  console.log('isJumping', isInJump, canJump, 'verticalVelocity', verticalVelocity);
 
   // simulate camera at 60 Hz
   while (accumulator >= FIXED_DT) {
@@ -158,6 +173,11 @@ function frame(time) {
       canJump = true;
       appliedImpulse = false;
     }
+
+    if (isInForward || isInBackward || isInLeft || isInRight)
+      FOOTSTEP_SOUND.play();
+    else
+      FOOTSTEP_SOUND.pause();
   }
 
   // expensive ray tracing render
@@ -177,12 +197,9 @@ document.addEventListener('keydown', (event) => {
     case 'd': isInRight = true; break;
     case ' ':
       if (!canJump) return;
-
       isInJump = true;
       break;
   }
-
-  console.log('keydown', event.key);
 });
 
 // bonus: keyboard interactivity
@@ -194,4 +211,28 @@ document.addEventListener('keyup', (event) => {
     case 'd': isInRight = false; break;
     case ' ': isInJump = false; break;
   }
+});
+
+function isPointerLocked() {
+  return document.pointerLockElement === canvas;
+}
+
+document.addEventListener('mousemove', (e) => {
+  if (!isPointerLocked()) return;
+
+  const sensitivity = 0.002;
+
+  yaw -= e.movementX * sensitivity;
+  pitch -= (e.movementY * -1) * sensitivity;
+
+  // clamp pitch to avoid flipping
+  pitch = Math.max(
+    -Math.PI / 2 + 0.01,
+    Math.PI / 2 - 0.01,
+    pitch
+  );
+});
+
+canvas.addEventListener('click', () => {
+  canvas.requestPointerLock();
 });
